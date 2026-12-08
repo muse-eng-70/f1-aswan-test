@@ -539,9 +539,69 @@
     ov.addEventListener("click", function (e) { if (e.target === ov) ov.classList.remove("open"); });
   }
 
+  /* ---------- بيانات حية من قاعدة البيانات (تعديلات الداش بورد تظهر للزوار) ---------- */
+  var SB_URL = "https://gdbrbvflmidncrvdqvxm.supabase.co";
+  var SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdkYnJidmZsbWlkbmNydmRxdnhtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY3MjQ0NzUsImV4cCI6MjExMjMwMDQ3NX0.MyJVk5BJEeGNpNOYeLVnZ8ROAaYO3WBtBx8VPL9_8gQ";
+  var LIVE_TTL = 60000; /* كاش دقيقة واحدة — بعدها تتجدد البيانات */
+
+  function applyLive(d) {
+    if (!d || !d.products || !d.products.length) return false;
+    window.PRODUCTS = d.products.map(function (r) {
+      var desc = r.descr || "";
+      return {
+        id: r.id, title: r.name, cat: r.cat, img: r.img || "", img2: r.img2 || "",
+        video: r.video || "", desc: desc,
+        short: desc.length > 110 ? desc.slice(0, 110) + "…" : desc,
+        stock: (r.stock === undefined ? null : r.stock), pop: r.pop || 0, isNew: !!r.is_new
+      };
+    });
+    if (d.cats && d.cats.length) {
+      var cm = {};
+      d.cats.forEach(function (c) { cm[c.id] = c.name; });
+      window.CATS = cm;
+    }
+    if (d.bundles) {
+      window.BUNDLES = d.bundles.map(function (b) {
+        return { id: b.id, title: b.name, note: b.descr || "", items: String(b.items || "").split(",").map(function (s) { return s.trim(); }).filter(Boolean) };
+      });
+    }
+    return true;
+  }
+  function fetchTable(path) {
+    return fetch(SB_URL + "/rest/v1/" + path, { headers: { "apikey": SB_KEY, "Authorization": "Bearer " + SB_KEY } })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); });
+  }
+  function loadLive() {
+    return Promise.all([
+      fetchTable("dash_products?select=*&order=created_at.desc"),
+      fetchTable("dash_categories?select=*&order=sort.asc"),
+      fetchTable("dash_bundles?select=*")
+    ]).then(function (res) { return { products: res[0], cats: res[1], bundles: res[2] }; });
+  }
+  function cacheLive(d) {
+    try { localStorage.setItem("f1live", JSON.stringify({ t: Date.now(), data: d })); } catch (e) {}
+  }
+  function start(page, initFn) {
+    initCommon(page);
+    var done = false;
+    function go() { if (done) return; done = true; initFn(); }
+    var cached = null;
+    try { cached = JSON.parse(localStorage.getItem("f1live") || "null"); } catch (e) {}
+    if (cached && cached.data && (Date.now() - cached.t < LIVE_TTL) && applyLive(cached.data)) {
+      go();
+      Promise.resolve().then(loadLive).then(function (d) { if (d && d.products && d.products.length) cacheLive(d); }).catch(function () {});
+      return;
+    }
+    var to = setTimeout(go, 4000); /* لو النت بطيء أو القاعدة نايمة: اعرض النسخة المحلية */
+    Promise.resolve().then(loadLive).then(function (d) {
+      if (applyLive(d)) cacheLive(d);
+      clearTimeout(to); go();
+    }).catch(function () { clearTimeout(to); go(); });
+  }
+
   window.F1 = {
     initCommon: initCommon, initHome: initHome, initCats: initCats, initCat: initCat,
     initProduct: initProduct, initCart: initCart, initKiosk: initKiosk,
-    waLink: waLink, byId: byId
+    waLink: waLink, byId: byId, start: start
   };
 })();
