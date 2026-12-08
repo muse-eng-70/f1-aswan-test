@@ -187,6 +187,22 @@
   <div class="err" id="cdErr"></div>
 </div></dialog>
 
+<!-- نافذة تفاصيل المنتج -->
+<dialog id="viewDlg"><div class="dlg">
+  <img id="vwImg" style="width:100%;max-height:320px;object-fit:cover;border-radius:10px;background:#111" alt="">
+  <div class="row" id="vwThumbs" style="margin-top:8px"></div>
+  <h2 id="vwName" style="margin:12px 0 4px"></h2>
+  <div id="vwMeta" style="font-size:13px;color:#9fd8e8;line-height:2"></div>
+  <p id="vwDesc" style="font-size:14px;line-height:1.9;margin-top:8px;white-space:pre-wrap"></p>
+  <div class="row" style="margin-top:14px">
+    <button class="btn cyan small adminOnly" id="vwEdit">✏️ تعديل</button>
+    <button class="btn danger small" id="vwDel">🗑️ حذف</button>
+    <a class="btn ghost small" id="vwStore" target="_blank" style="text-decoration:none;margin-top:0">🔗 فتح في المتجر</a>
+    <a class="btn ghost small hidden" id="vwVideo" target="_blank" style="text-decoration:none;margin-top:0">🎵 فيديو تيك توك</a>
+    <button class="btn ghost small" id="vwClose">إغلاق</button>
+  </div>
+</div></dialog>
+
 <!-- نافذة باكدج -->
 <dialog id="bundleDlg"><div class="dlg">
   <h2 style="margin-bottom:6px">إضافة باكدج</h2>
@@ -369,11 +385,12 @@ function renderStats() {
     const n = PRODS.filter(p => p.cat === c.id).length;
     return `<div class="bar-row"><span class="nm">${esc(c.name)}</span><span class="bar"><i style="width:${Math.round(n / max * 100)}%"></i></span><b>${n}</b></div>`;
   }).join("");
+  const vlink = p => `<a href="#" onclick="viewProd('${p.id}');return false" style="color:#aef;text-decoration:underline">${esc(p.name)}</a>`;
   $("statStock").innerHTML =
-    (out.length ? "🔴 نافد: " + out.map(p => esc(p.name)).join("، ") + "<br>" : "") +
-    (low.length ? "🟠 منخفض: " + low.map(p => esc(p.name) + " (" + p.stock + ")").join("، ") : "") ||
+    (out.length ? "🔴 نافد: " + out.map(vlink).join("، ") + "<br>" : "") +
+    (low.length ? "🟠 منخفض: " + low.map(p => vlink(p) + " (" + p.stock + ")").join("، ") : "") ||
     "مفيش تنبيهات مخزون ✅";
-  $("statNew").innerHTML = PRODS.slice(0, 5).map(p => "• " + esc(p.name) + " — " + esc(catName(p.cat))).join("<br>") || "—";
+  $("statNew").innerHTML = PRODS.slice(0, 5).map(p => "• " + vlink(p) + " — " + esc(catName(p.cat))).join("<br>") || "—";
 }
 
 function renderProds() {
@@ -381,26 +398,55 @@ function renderProds() {
   const list = PRODS.filter(p => (!qc || p.cat === qc) && (!q || p.name.includes(q) || (p.descr || "").includes(q)));
   $("prodGrid").innerHTML = list.map(p => `
     <div class="p">
-      ${p.img ? `<img src="${esc(p.img)}" alt="">` : ""}
+      ${p.img ? `<img src="${esc(p.img)}" alt="" style="cursor:pointer" title="دوس لعرض التفاصيل" onclick="viewProd('${p.id}')">` : ""}
       <div class="bd">
-        <div class="nm">${esc(p.name)}</div>
+        <div class="nm" style="cursor:pointer" onclick="viewProd('${p.id}')">${esc(p.name)}</div>
         <div class="meta">${esc(catName(p.cat))}
           ${p.is_new ? ' <span class="badge new">وصل جديد</span>' : ""}
           ${p.stock === 0 ? ' <span class="badge out">نافد</span>' : (p.stock !== null && p.stock <= 2 ? ` <span class="badge low">باقي ${p.stock}</span>` : (p.stock !== null ? ` <span class="badge">المخزون ${p.stock}</span>` : ""))}
           ${p.pop ? ` <span class="badge">⭐ ${p.pop}</span>` : ""}
         </div>
         <div class="row">
+          <button class="btn ghost small" onclick="viewProd('${p.id}')">👁️ التفاصيل</button>
           ${me.role === "admin" ? `<button class="btn cyan small" onclick="editProd('${p.id}')">✏️ تعديل</button>` : ""}
           <button class="btn danger small" onclick="delProd('${p.id}')">🗑️ حذف</button>
         </div>
       </div>
     </div>`).join("") || '<p style="color:#9fd8e8">مفيش منتجات مطابقة.</p>';
 }
+
+/* ---------- عرض تفاصيل المنتج ---------- */
+let vwId = null;
+window.viewProd = id => {
+  const p = PRODS.find(x => x.id === id); if (!p) return;
+  vwId = id;
+  const imgs = [p.img, p.img2].filter(Boolean);
+  $("vwImg").src = imgs[0] || "";
+  $("vwImg").style.display = imgs.length ? "" : "none";
+  $("vwThumbs").innerHTML = imgs.map((s, i) => `<img src="${esc(s)}" onclick="document.getElementById('vwImg').src='${esc(s)}'" style="width:64px;height:64px;object-fit:cover;border-radius:8px;cursor:pointer;border:${i === 0 ? "2px solid #1de9ff" : "1px solid #2a3f5f"}">`).join("");
+  $("vwName").textContent = p.name;
+  $("vwMeta").innerHTML =
+    "القسم: " + esc(catName(p.cat)) +
+    (p.is_new ? ' • <span class="badge new">وصل جديد</span>' : "") +
+    (p.stock === 0 ? ' • <span class="badge out">نافد</span>' : (p.stock !== null && p.stock !== undefined ? " • المخزون: " + p.stock : " • المخزون: غير متابع")) +
+    (p.pop ? " • ⭐ الأكثر طلبًا: " + p.pop : "");
+  $("vwDesc").textContent = p.descr || "مفيش وصف.";
+  const inStore = (window.PRODUCTS || []).some(x => x.id === p.id);
+  $("vwStore").classList.toggle("hidden", !inStore);
+  $("vwStore").href = "product.html?id=" + encodeURIComponent(p.id);
+  $("vwVideo").classList.toggle("hidden", !p.video);
+  if (p.video) $("vwVideo").href = p.video;
+  if (me.role !== "admin") $("vwEdit").classList.add("hidden");
+  $("viewDlg").showModal();
+};
+$("vwClose").onclick = () => $("viewDlg").close();
+$("vwEdit").onclick = () => { $("viewDlg").close(); editProd(vwId); };
+$("vwDel").onclick = async () => { $("viewDlg").close(); await delProd(vwId); };
 function renderCats() {
   if (me.role !== "admin") return;
   $("catGrid").innerHTML = CATS.map(c => `
     <div class="p">
-      ${c.img ? `<img src="${esc(c.img)}" alt="">` : ""}
+      ${c.img ? `<img src="${esc(c.img)}" alt="" style="cursor:pointer" title="دوس لعرض منتجات القسم" onclick="openCat('${c.id}')">` : ""}
       <div class="bd">
         <div class="nm">${esc(c.name)}</div>
         <div class="meta">${PRODS.filter(p => p.cat === c.id).length} منتج</div>
@@ -420,6 +466,7 @@ function renderBundles() {
       <button class="btn danger small" onclick="delBundle('${b.id}')">🗑️ حذف</button></div>`;
   }).join("") || "مفيش باكدجات.";
 }
+window.openCat = id => { switchTab("products"); $("qCat").value = id; renderProds(); };
 function fillCatSelects() {
   const opts = CATS.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join("");
   $("pdCat").innerHTML = opts;
