@@ -52,6 +52,7 @@
     var n = cartCount();
     document.querySelectorAll(".cart-count").forEach(function (el) {
       el.textContent = n; el.classList.toggle("show", n > 0);
+      el.classList.remove("pop"); void el.offsetWidth; if (n > 0) el.classList.add("pop");
     });
     document.querySelectorAll("[data-add]").forEach(function (b) {
       var on = inCart(b.getAttribute("data-add"));
@@ -135,6 +136,26 @@
     refreshOpen(); setInterval(refreshOpen, 60000);
     syncCartUI();
     initInstall();
+    setupReveal();
+  }
+
+  /* ظهور انسيابي للكروت وهي داخلة الشاشة (حركة حية) */
+  function setupReveal() {
+    var sel = ".card,.cat-card,.bundle,.gframe";
+    if (!("IntersectionObserver" in window)) {
+      document.querySelectorAll(sel).forEach(function (e) { e.classList.add("vis"); });
+      return;
+    }
+    var io = new IntersectionObserver(function (es) {
+      es.forEach(function (en) { if (en.isIntersecting) { en.target.classList.add("vis"); io.unobserve(en.target); } });
+    }, { threshold: 0.06 });
+    function watch() {
+      document.querySelectorAll(sel).forEach(function (e) { if (!e.classList.contains("vis")) io.observe(e); });
+    }
+    watch();
+    var deb = null;
+    new MutationObserver(function () { clearTimeout(deb); deb = setTimeout(watch, 120); })
+      .observe(document.body, { childList: true, subtree: true });
   }
 
   /* تثبيت التطبيق */
@@ -244,6 +265,13 @@
   }
 
   function initHome() {
+    /* الشريط المتحرك */
+    var tt = document.getElementById("tickerTrack");
+    if (tt) {
+      var tItems = ["🔥 منتجات جديدة وصلت المحل", "💬 <b>الأسعار على واتساب</b>", "💡 إضاءة LED وعدسات", "🎵 صوتيات وصب ووفر", "📺 شاشات وكاميرات", "✨ إكسسوارات وكماليات", "📍 أسوان – الإشارة – أمام هايبر خير زمان", "📞 <b>01031779966</b>"];
+      var tSeq = tItems.map(function (t) { return "<span>" + t + "</span>"; }).join("");
+      tt.innerHTML = tSeq + tSeq;
+    }
     /* الستوريز */
     var stories = [
       { img: "prod-tjz204.jpg", label: "وصل جديد", cap: "وصل جديد — أحدث منتجات نزلت المحل", href: "cat.html?new=1", cta: "شوف الجديد" },
@@ -323,6 +351,17 @@
         line.style.left = v + "%";
       };
       range.addEventListener("input", upd); upd();
+      /* حركة تلقائية لسلايدر قبل/بعد لحد ما الزبون يلمسه */
+      var baAuto = true, baT0 = Date.now();
+      range.addEventListener("pointerdown", function () { baAuto = false; });
+      range.addEventListener("input", function () { baAuto = false; });
+      (function baAnim() {
+        if (!baAuto) return;
+        var t = (Date.now() - baT0) / 1000;
+        range.value = Math.round(50 + 38 * Math.sin(t * 0.9));
+        upd();
+        setTimeout(function () { requestAnimationFrame(baAnim); }, 50);
+      })();
     }
 
     /* فورم الطلب الخاص */
