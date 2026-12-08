@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>متجر فورمولا وان أسوان | Formula 1 Aswan</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#e10600">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="description" content="متجر فورمولا وان أسوان — إكسسوارات وكماليات السيارات: شاشات أندرويد، إضاءة ليد، سماعات وصب ووفر، إكسسوارات. الأسعار على واتساب.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="store.css">
+</head>
+<body>
+<div class="announce" id="announce"></div>
+
+<header class="hero">
+  <div class="hero-in">
+    <img class="hero-logo flicker" src="logo-neon.png" alt="FORMULA 1 ASWAN">
+    <div class="ar-sub">متجر فورمولا وان أسوان</div>
+    <p class="tag">إكسسوارات وكماليات سيارات — اختار منتجك واطلبه واتساب على طول</p>
+    <div><span class="hero-open open-ind"><span class="open-dot"></span><span class="open-txt"></span></span></div>
+    <div class="hero-btns">
+      <a class="hb-wa" href="https://wa.me/201031779966?text=%D8%A3%D9%87%D9%84%D8%A7%D9%8B%D8%8C%20%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A7%D8%B3%D8%AA%D9%81%D8%B3%D8%B1%20%D8%B9%D9%86%20%D9%85%D9%86%D8%AA%D8%AC">💬 واتساب</a>
+      <a class="hb-call" href="tel:+201031779966">📞 01031779966</a>
+      <a class="hb-map" href="https://www.google.com/maps/search/?api=1&query=%D9%81%D9%88%D8%B1%D9%85%D9%88%D9%84%D8%A7%20%D9%88%D8%A7%D9%86%20%D8%A3%D8%B3%D9%88%D8%A7%D9%86%20%D8%A7%D9%84%D8%A5%D8%B4%D8%A7%D8%B1%D8%A9%20%D8%A3%D9%85%D8%A7%D9%85%20%D9%87%D8%A7%D9%8A%D8%A8%D8%B1%20%D8%AE%D9%8A%D8%B1%20%D8%B2%D9%85%D8%A7%D9%86">📍 العنوان</a>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- الستوريز -->
+  <div class="stories" id="stories"></div>
+
+  <!-- بحث -->
+  <form id="homeSearch" style="margin-top:10px">
+    <input class="search" id="homeQ" type="text" placeholder="🔍 دور على منتج… (ليد، سماعات، شاشة…)">
+  </form>
+
+  <!-- الأقسام -->
+  <div class="sec-wrap">
+    <h2 class="sec">🗂️ <span>الأقسام</span></h2>
+    <div class="cat-grid" id="homeCats"></div>
+  </div>
+
+  <!-- الأكثر طلبًا -->
+  <div class="sec-wrap" id="popular">
+    <h2 class="sec">🔥 الأكثر طلبًا <span>هذا الشهر</span></h2>
+    <p class="sec-sub">المنتجات اللي عملائنا بيطلبوها أكتر حاجة</p>
+    <div class="strip" id="popStrip"></div>
+  </div>
+
+  <!-- الباكدجات -->
+  <div class="sec-wrap">
+    <h2 class="sec">🎁 <span>باكدجات جاهزة</span></h2>
+    <p class="sec-sub">مجموعات متنقية مع بعض — اطلبها مرة واحدة</p>
+    <div id="bundles"></div>
+  </div>
+
+  <!-- جرب الليد على عربيتك -->
+  <div class="sec-wrap">
+    <h2 class="sec">💡 جرب الليد <span>على عربيتك</span></h2>
+    <p class="sec-sub">حرّك السلايدر وشوف فرق الإضاءة بنفسك — قبل وبعد</p>
+    <div class="ba" id="baBox">
+      <img class="ba-before" src="demo-led.jpg" alt="قبل">
+      <div class="ba-after-wrap" id="baAfter"><div class="ba-after"><img src="demo-led.jpg" alt="بعد"></div></div>
+      <div class="ba-line" id="baLine"></div>
+      <span class="ba-tag b">قبل</span><span class="ba-tag a">بعد</span>
+    </div>
+    <input type="range" class="ba-range" id="baRange" min="0" max="100" value="55" aria-label="قبل وبعد">
+  </div>
+
+  <!-- معرض عربيات العملاء -->
+  <div class="sec-wrap">
+    <h2 class="sec">🚗 معرض <span>عربيات العملاء</span></h2>
+    <div class="gallery">
+      <div class="gframe"><img src="shelves.jpg" alt=""><div class="gcap">صور عملائنا قريبًا — ابعت صورة عربيتك بعد الشراء وتظهر هنا</div></div>
+      <div class="gframe"><img src="screen.jpg" alt=""><div class="gcap">صور عملائنا قريبًا — ابعت صورة عربيتك بعد الشراء وتظهر هنا</div></div>
+      <div class="gframe"><img src="lights.jpg" alt=""><div class="gcap">صور عملائنا قريبًا — ابعت صورة عربيتك بعد الشراء وتظهر هنا</div></div>
+    </div>
+    <div style="text-align:center;margin-top:12px">
+      <a class="ord" style="display:inline-block;padding:11px 22px;border-radius:12px;font-weight:900;color:#fff" target="_blank" rel="noopener" href="https://wa.me/201031779966?text=%D8%A3%D9%87%D9%84%D8%A7%D9%8B%20%D9%81%D9%88%D8%B1%D9%85%D9%88%D9%84%D8%A7%20%D9%88%D8%A7%D9%86%20%D8%A3%D8%B3%D9%88%D8%A7%D9%86%D8%8C%20%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D8%A8%D8%B9%D8%AA%20%D8%B5%D9%88%D8%B1%D8%A9%20%D8%B9%D8%B1%D8%A8%D9%8A%D8%AA%D9%8A%20%D9%84%D9%85%D8%B9%D8%B1%D8%B6%20%D8%A7%D9%84%D8%B9%D9%85%D9%84%D8%A7%D8%A1">📸 ابعت صورة عربيتك واتساب</a>
+    </div>
+  </div>
+
+  <!-- اطلب قطعة مش موجودة -->
+  <div class="sec-wrap"><div class="req-slot"></div></div>
+
+  <div id="footSlot"></div>
+</main>
+
+<!-- عارض الستوريز -->
+<div class="story-viewer" id="storyViewer">
+  <div class="sv-bar"><span class="sv-cap" id="svCap"></span><button class="sv-close" id="svClose" aria-label="إغلاق">✕</button></div>
+  <img id="svImg" src="" alt="">
+  <a class="sv-cta" id="svCta" href="#">شوف</a>
+</div>
+
+<script src="config.js"></script>
+<script src="data.js"></script>
+<script src="store.js"></script>
+<script>F1.initCommon("home"); F1.initHome();</script>
+</body>
+</html>

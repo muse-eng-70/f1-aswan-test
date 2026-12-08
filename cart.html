@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>طلباتي | متجر فورمولا وان أسوان</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#e10600">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="store.css">
+</head>
+<body>
+<main class="wrap">
+  <div class="store-head">
+    <h2>🛒 <span>طلباتي</span></h2>
+    <p>راجع طلبك وعدّل الكميات، وبعدين ابعته للمحل واتساب — الأسعار هتتأكد معاك هناك</p>
+  </div>
+
+  <div id="cartItems"></div>
+
+  <div class="buyer">
+    <h3>📝 بياناتك</h3>
+    <input type="text" id="buyerName" placeholder="الاسم" autocomplete="name">
+    <input type="tel" id="buyerPhone" placeholder="رقم الموبايل" autocomplete="tel">
+    <textarea id="buyerAddr" rows="2" placeholder="العنوان / ملاحظات (اختياري)"></textarea>
+    <button class="send-order" id="sendOrder">🟢 إرسال الطلب واتساب</button>
+  </div>
+
+  <div id="footSlot"></div>
+</main>
+<script src="config.js"></script>
+<script src="data.js"></script>
+<script src="store.js"></script>
+<script>F1.initCommon("cart"); F1.initCart();</script>
+</body>
+</html>
