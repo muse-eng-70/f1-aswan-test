@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>داش بورد فورمولا وان أسوان</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body { font-family: "Segoe UI", Tahoma, Arial, sans-serif; background: #07090f; color: #e8f6ff; min-height: 100vh; }
@@ -60,30 +61,13 @@
   .dlg { padding: 20px; max-height: 86vh; overflow: auto; }
   .chk { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 14px; color: #cfe; }
   .chk input { width: auto; }
+  .picklist { max-height: 220px; overflow: auto; border: 1px solid #2a3f5f; border-radius: 9px; padding: 8px 12px; margin-top: 6px; }
 </style>
 </head>
 <body>
 <div class="wrap">
   <h1 class="logo">FORMULA <b>1</b> ASWAN</h1>
   <p class="sub">داش بورد إدارة المتجر — فورمولا وان أسوان</p>
-
-  <!-- إعداد أول مرة -->
-  <div id="setupView" class="auth hidden">
-    <div class="card">
-      <h2>🔐 إعداد الدخول — أول مرة</h2>
-      <p style="font-size:14px;color:#cfe;line-height:1.8">عيّن كلمة مرور لكل يوزر. الأدمن له كل الصلاحيات والإحصائيات، ويوزر المنتجات للإضافة والحذف بس.</p>
-      <label>كلمة مرور الأدمن</label>
-      <input type="password" id="suAdmin" autocomplete="new-password">
-      <label>تأكيد كلمة مرور الأدمن</label>
-      <input type="password" id="suAdmin2" autocomplete="new-password">
-      <label>كلمة مرور يوزر المنتجات</label>
-      <input type="password" id="suProd" autocomplete="new-password">
-      <label>تأكيد كلمة مرور يوزر المنتجات</label>
-      <input type="password" id="suProd2" autocomplete="new-password">
-      <button class="btn" id="suBtn" style="width:100%">حفظ وتفعيل الداش بورد</button>
-      <div class="err" id="suErr"></div>
-    </div>
-  </div>
 
   <!-- دخول -->
   <div id="loginView" class="auth hidden">
@@ -101,19 +85,36 @@
     </div>
   </div>
 
+  <!-- تغيير كلمة المرور -->
+  <div id="pwView" class="auth hidden">
+    <div class="card">
+      <h2>🔑 تغيير كلمة المرور</h2>
+      <p id="pwWhy" style="font-size:14px;color:#cfe;line-height:1.8"></p>
+      <label>كلمة المرور الجديدة</label>
+      <input type="password" id="pwNew" autocomplete="new-password">
+      <label>تأكيد كلمة المرور الجديدة</label>
+      <input type="password" id="pwNew2" autocomplete="new-password">
+      <button class="btn" id="pwBtn" style="width:100%">حفظ كلمة المرور</button>
+      <button class="btn ghost" id="pwBack" style="width:100%">رجوع</button>
+      <div class="err" id="pwErr"></div>
+    </div>
+  </div>
+
   <!-- التطبيق -->
   <div id="appView" class="hidden">
     <div class="topbar">
       <span class="who" id="whoTxt"></span>
       <span class="row">
-        <button class="btn ghost small" id="exportBtn">⬇️ تصدير بيانات المتجر (data.js)</button>
+        <button class="btn ghost small" id="xlsBtn">⬇️ تصدير Excel</button>
+        <button class="btn ghost small adminOnly" id="exportBtn">⬇️ تصدير للمتجر (data.js)</button>
+        <button class="btn ghost small" id="pwBtnTop">🔑 كلمة المرور</button>
         <button class="btn ghost small" id="logoutBtn">خروج</button>
       </span>
     </div>
     <div class="tabs">
       <button class="tab adminOnly" data-tab="stats">📊 الإحصائيات</button>
       <button class="tab" data-tab="products">📦 المنتجات</button>
-      <button class="tab adminOnly" data-tab="cats">🗂️ الأقسام</button>
+      <button class="tab adminOnly" data-tab="cats">🗂️ الأقسام والباكدجات</button>
     </div>
 
     <div id="tab-stats" class="adminOnly">
@@ -139,6 +140,10 @@
         <div class="row"><span style="font-size:15px">أقسام المتجر</span><button class="btn cyan small" id="addCatBtn">➕ إضافة قسم</button></div>
       </div>
       <div class="grid" id="catGrid"></div>
+      <div class="card" style="margin-top:16px">
+        <div class="row"><span style="font-size:15px">🎁 الباكدجات الجاهزة</span><button class="btn cyan small" id="addBundleBtn">➕ إضافة باكدج</button></div>
+        <div id="bundleList" style="margin-top:10px;font-size:14px;line-height:2"></div>
+      </div>
     </div>
 
     <div class="card links">
@@ -148,7 +153,7 @@
       <a href="https://wa.me/201031779966" target="_blank">واتساب المحل</a>
       <a href="https://www.tiktok.com/@mohamed.doksh40" target="_blank">تيك توك</a>
     </div>
-    <p class="note">ملحوظة: تعديلات الداش بورد بتتحفظ أونلاين فورًا وبتظهر لأي يوزر تاني. نشرها على متجر الزباين بيتم من زرار «تصدير بيانات المتجر» وبعد مراجعة الشكل النهائي.</p>
+    <p class="note">ملحوظة: تعديلات الداش بورد بتتحفظ أونلاين فورًا وبتظهر لأي يوزر تاني. نشرها على متجر الزباين بيتم من «تصدير للمتجر» وبعد مراجعة الشكل النهائي.</p>
   </div>
 </div>
 
@@ -160,9 +165,13 @@
   <label>القسم</label><select id="pdCat"></select>
   <label>الوصف</label><textarea id="pdDesc"></textarea>
   <label>الكمية بالمخزون (سيبها فاضية لو مش متابع كمية)</label><input id="pdStock" type="number" min="0">
+  <label class="adminOnly">نقاط «الأكثر طلبًا» (الأعلى بيظهر الأول في شريط الأكثر طلبًا)</label><input class="adminOnly" id="pdPop" type="number" min="0">
   <label class="chk"><input type="checkbox" id="pdNew"> منتج جديد (بادج «وصل جديد»)</label>
-  <label>صورة المنتج — ارفع صورة</label><input type="file" id="pdFile" accept="image/*">
+  <label>الصورة الرئيسية — ارفع صورة</label><input type="file" id="pdFile" accept="image/*">
   <label>أو رابط صورة جاهز</label><input id="pdImg" placeholder="https://…">
+  <label>صورة تانية (اختيارية) — ارفع صورة</label><input type="file" id="pdFile2" accept="image/*">
+  <label>أو رابط الصورة التانية</label><input id="pdImg2" placeholder="https://…">
+  <label>لينك فيديو تيك توك (اختياري)</label><input id="pdVideo" placeholder="https://www.tiktok.com/…">
   <div class="row"><button class="btn" id="pdSave">حفظ</button><button class="btn ghost" id="pdCancel">إلغاء</button></div>
   <div class="err" id="pdErr"></div>
 </div></dialog>
@@ -178,27 +187,34 @@
   <div class="err" id="cdErr"></div>
 </div></dialog>
 
+<!-- نافذة باكدج -->
+<dialog id="bundleDlg"><div class="dlg">
+  <h2 style="margin-bottom:6px">إضافة باكدج</h2>
+  <label>اسم الباكدج</label><input id="bdName">
+  <label>وصف الباكدج</label><textarea id="bdDesc"></textarea>
+  <label>منتجات الباكدج</label>
+  <div class="picklist" id="bdItems"></div>
+  <div class="row"><button class="btn" id="bdSave">حفظ</button><button class="btn ghost" id="bdCancel">إلغاء</button></div>
+  <div class="err" id="bdErr"></div>
+</div></dialog>
+
 <script src="data.js"></script>
 <script>
 const SB = "https://gdbrbvflmidncrvdqvxm.supabase.co";
 const KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdkYnJidmZsbWlkbmNydmRxdnhtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY3MjQ0NzUsImV4cCI6MjExMjMwMDQ3NX0.MyJVk5BJEeGNpNOYeLVnZ8ROAaYO3WBtBx8VPL9_8gQ";
-const H = { "apikey": KEY, "Authorization": "Bearer " + KEY, "Content-Type": "application/json" };
-let me = null, CATS = [], PRODS = [];
+const EMAILS = { admin: "admin@f1aswan.store", products: "products@f1aswan.store" };
+let TOKEN = null, me = null, CATS = [], PRODS = [], BUNDLES = [];
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+function H() { return { "apikey": KEY, "Authorization": "Bearer " + (TOKEN || KEY), "Content-Type": "application/json" }; }
 
 async function api(path, opts = {}) {
-  const r = await fetch(SB + "/rest/v1/" + path, { headers: H, ...opts });
+  const r = await fetch(SB + "/rest/v1/" + path, { headers: H(), ...opts });
   if (!r.ok) throw new Error(await r.text());
   const t = await r.text();
   return t ? JSON.parse(t) : null;
 }
-async function sha(txt) {
-  const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(txt));
-  return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join("");
-}
-const $ = id => document.getElementById(id);
-const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const imgSrc = v => !v ? "" : (v.startsWith("http") ? v : v);
-
 async function uploadImage(file) {
   /* تصغير الصورة قبل الرفع عشان مساحة التخزين المجانية تعيش أطول */
   let body = file, ctype = file.type || "image/jpeg";
@@ -216,15 +232,26 @@ async function uploadImage(file) {
   const name = Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8) + ".jpg";
   const r = await fetch(SB + "/storage/v1/object/product-images/" + name, {
     method: "POST",
-    headers: { "apikey": KEY, "Authorization": "Bearer " + KEY, "Content-Type": ctype },
+    headers: { "apikey": KEY, "Authorization": "Bearer " + TOKEN, "Content-Type": ctype },
     body
   });
   if (!r.ok) throw new Error("فشل رفع الصورة");
   return SB + "/storage/v1/object/public/product-images/" + name;
 }
+async function deleteStoredImage(url) {
+  const marker = "/storage/v1/object/public/product-images/";
+  if (!url || !url.includes(marker)) return;
+  const name = url.split(marker)[1];
+  try {
+    await fetch(SB + "/storage/v1/object/product-images/" + name, {
+      method: "DELETE", headers: { "apikey": KEY, "Authorization": "Bearer " + TOKEN }
+    });
+  } catch (e) { /* تجاهل */ }
+}
 
-/* ---------- البذر من بيانات المتجر الحالية ---------- */
+/* ---------- البذر من بيانات المتجر الحالية (أدمن + قاعدة فاضية) ---------- */
 async function seedIfEmpty() {
+  if (me.role !== "admin") return;
   const existing = await api("dash_products?select=id&limit=1");
   if (existing && existing.length) return;
   if (!window.PRODUCTS || !window.CATS) return;
@@ -235,65 +262,100 @@ async function seedIfEmpty() {
   await api("dash_categories", { method: "POST", body: JSON.stringify(catRows) });
   const prodRows = window.PRODUCTS.map(p => ({
     id: p.id, name: p.title, cat: p.cat, descr: p.desc || p.short || "",
-    img: p.img || "", stock: (p.stock === undefined ? null : p.stock),
-    pop: p.pop || 0, is_new: !!p.isNew
+    img: p.img || "", img2: p.img2 || "", video: p.video || "",
+    stock: (p.stock === undefined ? null : p.stock), pop: p.pop || 0, is_new: !!p.isNew
   }));
   for (let i = 0; i < prodRows.length; i += 25)
     await api("dash_products", { method: "POST", body: JSON.stringify(prodRows.slice(i, i + 25)) });
+  if (window.BUNDLES && window.BUNDLES.length) {
+    await api("dash_bundles", { method: "POST", body: JSON.stringify(window.BUNDLES.map(b => ({
+      id: b.id, name: b.title, descr: b.note || "", items: (b.items || []).join(",")
+    }))) });
+  }
 }
 
-/* ---------- الدخول والإعداد ---------- */
-async function boot() {
-  const users = await api("dash_users?select=username&limit=1");
-  if (!users || !users.length) { $("setupView").classList.remove("hidden"); return; }
+/* ---------- الدخول ---------- */
+function boot() {
   const saved = sessionStorage.getItem("f1dash");
-  if (saved) { me = JSON.parse(saved); enterApp(); }
-  else $("loginView").classList.remove("hidden");
+  if (saved) {
+    const s = JSON.parse(saved);
+    TOKEN = s.token; me = { uid: s.uid, role: s.role };
+    enterApp();
+  } else $("loginView").classList.remove("hidden");
 }
-$("suBtn").onclick = async () => {
-  const a = $("suAdmin").value, a2 = $("suAdmin2").value, p = $("suProd").value, p2 = $("suProd2").value;
-  const err = $("suErr"); err.textContent = "";
-  if (a.length < 4 || p.length < 4) { err.textContent = "كلمة المرور لازم 4 حروف على الأقل."; return; }
-  if (a !== a2) { err.textContent = "تأكيد كلمة مرور الأدمن مش مطابق."; return; }
-  if (p !== p2) { err.textContent = "تأكيد كلمة مرور المنتجات مش مطابق."; return; }
-  try {
-    await api("dash_users", { method: "POST", body: JSON.stringify([
-      { username: "admin", pass_hash: await sha(a), role: "admin" },
-      { username: "products", pass_hash: await sha(p), role: "products" }
-    ])});
-    await seedIfEmpty();
-    err.className = "ok"; err.textContent = "تمام ✅ اتفعّلت الداش بورد — سجّل دخول دلوقتي.";
-    $("setupView").classList.add("hidden"); $("loginView").classList.remove("hidden");
-  } catch (e) { err.textContent = "حصلت مشكلة في الحفظ — حاول تاني."; }
-};
 $("liBtn").onclick = async () => {
   const u = $("liUser").value, err = $("liErr"); err.textContent = "";
   try {
-    const rows = await api("dash_users?select=username,pass_hash,role&username=eq." + u);
-    if (!rows || !rows.length) { err.textContent = "اليوزر مش موجود."; return; }
-    if (rows[0].pass_hash !== await sha($("liPass").value)) { err.textContent = "كلمة المرور غلط."; return; }
-    me = { u: rows[0].username, role: rows[0].role };
-    sessionStorage.setItem("f1dash", JSON.stringify(me));
+    const r = await fetch(SB + "/auth/v1/token?grant_type=password", {
+      method: "POST",
+      headers: { "apikey": KEY, "Content-Type": "application/json" },
+      body: JSON.stringify({ email: EMAILS[u], password: $("liPass").value })
+    });
+    const data = await r.json();
+    if (!r.ok || !data.access_token) { err.textContent = "كلمة المرور غلط — حاول تاني."; return; }
+    TOKEN = data.access_token;
+    const prof = await api("profiles?select=role,must_change&id=eq." + data.user.id);
+    if (!prof || !prof.length) { err.textContent = "الحساب مش مهيأ — كلّم المسؤول."; return; }
+    me = { uid: data.user.id, role: prof[0].role };
+    sessionStorage.setItem("f1dash", JSON.stringify({ token: TOKEN, uid: me.uid, role: me.role }));
+    if (prof[0].must_change) { showPw(true); return; }
     enterApp();
   } catch (e) { err.textContent = "مشكلة اتصال — حاول تاني."; }
 };
 $("logoutBtn").onclick = () => { sessionStorage.removeItem("f1dash"); location.reload(); };
 
+/* ---------- تغيير كلمة المرور ---------- */
+let pwForced = false;
+function showPw(forced) {
+  pwForced = forced;
+  $("loginView").classList.add("hidden"); $("appView").classList.add("hidden");
+  $("pwView").classList.remove("hidden");
+  $("pwWhy").textContent = forced ? "دي أول مرة تدخل — عيّن كلمة مرور خاصة بيك بدل المؤقتة قبل ما تكمل." : "عيّن كلمة مرور جديدة لليوزر بتاعك.";
+  $("pwBack").classList.toggle("hidden", forced);
+  $("pwErr").textContent = ""; $("pwNew").value = ""; $("pwNew2").value = "";
+}
+$("pwBtnTop").onclick = () => showPw(false);
+$("pwBack").onclick = () => { $("pwView").classList.add("hidden"); $("appView").classList.remove("hidden"); };
+$("pwBtn").onclick = async () => {
+  const err = $("pwErr"); err.textContent = "";
+  const n = $("pwNew").value;
+  if (n.length < 6) { err.textContent = "كلمة المرور لازم 6 حروف على الأقل."; return; }
+  if (n !== $("pwNew2").value) { err.textContent = "التأكيد مش مطابق."; return; }
+  try {
+    const r = await fetch(SB + "/auth/v1/user", {
+      method: "PUT",
+      headers: { "apikey": KEY, "Authorization": "Bearer " + TOKEN, "Content-Type": "application/json" },
+      body: JSON.stringify({ password: n })
+    });
+    if (!r.ok) throw new Error();
+    if (pwForced) {
+      await api("profiles?id=eq." + me.uid, { method: "PATCH", body: JSON.stringify({ must_change: false }) });
+      $("pwView").classList.add("hidden");
+      enterApp();
+    } else {
+      err.className = "ok"; err.textContent = "تمام ✅ اتغيّرت كلمة المرور.";
+    }
+  } catch (e) { err.className = "err"; err.textContent = "حصلت مشكلة — حاول تاني."; }
+};
+
+/* ---------- التطبيق ---------- */
 async function enterApp() {
-  $("loginView").classList.add("hidden"); $("setupView").classList.add("hidden");
+  $("loginView").classList.add("hidden"); $("pwView").classList.add("hidden");
   $("appView").classList.remove("hidden");
   $("whoTxt").textContent = me.role === "admin" ? "👑 داخل كأدمن — كل الصلاحيات" : "🧑‍🔧 داخل كيوزر منتجات — إضافة وحذف بس";
   if (me.role !== "admin") document.querySelectorAll(".adminOnly").forEach(el => el.classList.add("hidden"));
+  await seedIfEmpty();
   await loadAll();
   switchTab(me.role === "admin" ? "stats" : "products");
 }
 async function loadAll() {
   CATS = await api("dash_categories?select=*&order=sort.asc") || [];
   PRODS = await api("dash_products?select=*&order=created_at.desc") || [];
+  BUNDLES = me.role === "admin" ? (await api("dash_bundles?select=*") || []) : [];
   renderAll();
 }
 function catName(id) { const c = CATS.find(x => x.id === id); return c ? c.name : id; }
-function renderAll() { renderStats(); renderProds(); renderCats(); fillCatSelects(); }
+function renderAll() { renderStats(); renderProds(); renderCats(); renderBundles(); fillCatSelects(); }
 
 function renderStats() {
   if (me.role !== "admin") return;
@@ -319,12 +381,13 @@ function renderProds() {
   const list = PRODS.filter(p => (!qc || p.cat === qc) && (!q || p.name.includes(q) || (p.descr || "").includes(q)));
   $("prodGrid").innerHTML = list.map(p => `
     <div class="p">
-      ${p.img ? `<img src="${esc(imgSrc(p.img))}" alt="">` : ""}
+      ${p.img ? `<img src="${esc(p.img)}" alt="">` : ""}
       <div class="bd">
         <div class="nm">${esc(p.name)}</div>
         <div class="meta">${esc(catName(p.cat))}
           ${p.is_new ? ' <span class="badge new">وصل جديد</span>' : ""}
           ${p.stock === 0 ? ' <span class="badge out">نافد</span>' : (p.stock !== null && p.stock <= 2 ? ` <span class="badge low">باقي ${p.stock}</span>` : (p.stock !== null ? ` <span class="badge">المخزون ${p.stock}</span>` : ""))}
+          ${p.pop ? ` <span class="badge">⭐ ${p.pop}</span>` : ""}
         </div>
         <div class="row">
           ${me.role === "admin" ? `<button class="btn cyan small" onclick="editProd('${p.id}')">✏️ تعديل</button>` : ""}
@@ -337,7 +400,7 @@ function renderCats() {
   if (me.role !== "admin") return;
   $("catGrid").innerHTML = CATS.map(c => `
     <div class="p">
-      ${c.img ? `<img src="${esc(imgSrc(c.img))}" alt="">` : ""}
+      ${c.img ? `<img src="${esc(c.img)}" alt="">` : ""}
       <div class="bd">
         <div class="nm">${esc(c.name)}</div>
         <div class="meta">${PRODS.filter(p => p.cat === c.id).length} منتج</div>
@@ -347,6 +410,15 @@ function renderCats() {
         </div>
       </div>
     </div>`).join("");
+}
+function renderBundles() {
+  if (me.role !== "admin") return;
+  $("bundleList").innerHTML = BUNDLES.map(b => {
+    const names = (b.items || "").split(",").map(id => { const p = PRODS.find(x => x.id === id.trim()); return p ? esc(p.name) : id; }).join(" + ");
+    return `<div class="row" style="justify-content:space-between;border-bottom:1px solid #2a3f5f;padding:6px 0">
+      <span>🎁 <b>${esc(b.name)}</b> — ${names}</span>
+      <button class="btn danger small" onclick="delBundle('${b.id}')">🗑️ حذف</button></div>`;
+  }).join("") || "مفيش باكدجات.";
 }
 function fillCatSelects() {
   const opts = CATS.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join("");
@@ -358,8 +430,8 @@ $("q").oninput = renderProds; $("qCat").onchange = renderProds;
 /* ---------- عمليات المنتجات ---------- */
 $("addProdBtn").onclick = () => {
   $("pdTitle").textContent = "إضافة منتج"; $("pdId").value = "";
-  $("pdName").value = ""; $("pdDesc").value = ""; $("pdStock").value = ""; $("pdNew").checked = false;
-  $("pdImg").value = ""; $("pdFile").value = ""; $("pdErr").textContent = "";
+  ["pdName", "pdDesc", "pdStock", "pdPop", "pdImg", "pdImg2", "pdVideo"].forEach(i => $(i).value = "");
+  $("pdNew").checked = false; $("pdFile").value = ""; $("pdFile2").value = ""; $("pdErr").textContent = "";
   if (CATS.length) $("pdCat").value = CATS[0].id;
   $("prodDlg").showModal();
 };
@@ -367,8 +439,10 @@ window.editProd = id => {
   const p = PRODS.find(x => x.id === id); if (!p) return;
   $("pdTitle").textContent = "تعديل منتج"; $("pdId").value = p.id;
   $("pdName").value = p.name; $("pdCat").value = p.cat; $("pdDesc").value = p.descr || "";
-  $("pdStock").value = p.stock === null ? "" : p.stock; $("pdNew").checked = !!p.is_new;
-  $("pdImg").value = p.img && p.img.startsWith("http") ? p.img : ""; $("pdFile").value = ""; $("pdErr").textContent = "";
+  $("pdStock").value = p.stock === null ? "" : p.stock; $("pdPop").value = p.pop || 0;
+  $("pdNew").checked = !!p.is_new;
+  $("pdImg").value = p.img || ""; $("pdImg2").value = p.img2 || ""; $("pdVideo").value = p.video || "";
+  $("pdFile").value = ""; $("pdFile2").value = ""; $("pdErr").textContent = "";
   $("prodDlg").showModal();
 };
 $("pdCancel").onclick = () => $("prodDlg").close();
@@ -379,12 +453,18 @@ $("pdSave").onclick = async () => {
   try {
     let img = $("pdImg").value.trim();
     if ($("pdFile").files[0]) img = await uploadImage($("pdFile").files[0]);
+    let img2 = $("pdImg2").value.trim();
+    if ($("pdFile2").files[0]) img2 = await uploadImage($("pdFile2").files[0]);
     const stockRaw = $("pdStock").value;
-    const row = { name, cat: $("pdCat").value, descr: $("pdDesc").value.trim(), stock: stockRaw === "" ? null : parseInt(stockRaw), is_new: $("pdNew").checked };
-    if (img) row.img = img;
+    const row = {
+      name, cat: $("pdCat").value, descr: $("pdDesc").value.trim(),
+      stock: stockRaw === "" ? null : parseInt(stockRaw), is_new: $("pdNew").checked,
+      img, img2, video: $("pdVideo").value.trim()
+    };
+    if (me.role === "admin") row.pop = parseInt($("pdPop").value) || 0;
     const id = $("pdId").value;
     if (id) await api("dash_products?id=eq." + encodeURIComponent(id), { method: "PATCH", body: JSON.stringify(row) });
-    else await api("dash_products", { method: "POST", body: JSON.stringify({ id: "p" + Date.now().toString(36), img: img || "", pop: 0, ...row }) });
+    else await api("dash_products", { method: "POST", body: JSON.stringify({ id: "p" + Date.now().toString(36), pop: 0, ...row }) });
     $("prodDlg").close(); await loadAll();
   } catch (e) { err.textContent = "حصلت مشكلة في الحفظ — حاول تاني."; }
 };
@@ -392,6 +472,7 @@ window.delProd = async id => {
   const p = PRODS.find(x => x.id === id);
   if (!confirm("حذف «" + (p ? p.name : "") + "» نهائيًا؟")) return;
   await api("dash_products?id=eq." + encodeURIComponent(id), { method: "DELETE" });
+  if (p) { deleteStoredImage(p.img); deleteStoredImage(p.img2); }
   await loadAll();
 };
 
@@ -404,7 +485,7 @@ $("addCatBtn").onclick = () => {
 window.editCat = id => {
   const c = CATS.find(x => x.id === id); if (!c) return;
   $("cdTitle").textContent = "تعديل قسم"; $("cdId").value = c.id; $("cdName").value = c.name;
-  $("cdImg").value = c.img && c.img.startsWith("http") ? c.img : ""; $("cdFile").value = ""; $("cdErr").textContent = "";
+  $("cdImg").value = c.img || ""; $("cdFile").value = ""; $("cdErr").textContent = "";
   $("catDlg").showModal();
 };
 $("cdCancel").onclick = () => $("catDlg").close();
@@ -416,12 +497,8 @@ $("cdSave").onclick = async () => {
     let img = $("cdImg").value.trim();
     if ($("cdFile").files[0]) img = await uploadImage($("cdFile").files[0]);
     const id = $("cdId").value;
-    if (id) {
-      const row = { name }; if (img) row.img = img;
-      await api("dash_categories?id=eq." + encodeURIComponent(id), { method: "PATCH", body: JSON.stringify(row) });
-    } else {
-      await api("dash_categories", { method: "POST", body: JSON.stringify({ id: "c" + Date.now().toString(36), name, img: img || "", sort: CATS.length }) });
-    }
+    if (id) await api("dash_categories?id=eq." + encodeURIComponent(id), { method: "PATCH", body: JSON.stringify({ name, img }) });
+    else await api("dash_categories", { method: "POST", body: JSON.stringify({ id: "c" + Date.now().toString(36), name, img, sort: CATS.length }) });
     $("catDlg").close(); await loadAll();
   } catch (e) { err.textContent = "حصلت مشكلة في الحفظ — حاول تاني."; }
 };
@@ -429,7 +506,33 @@ window.delCat = async id => {
   const n = PRODS.filter(p => p.cat === id).length;
   if (n) { alert("القسم ده فيه " + n + " منتج — انقلهم أو احذفهم الأول."); return; }
   if (!confirm("حذف القسم نهائيًا؟")) return;
+  const c = CATS.find(x => x.id === id);
   await api("dash_categories?id=eq." + encodeURIComponent(id), { method: "DELETE" });
+  if (c) deleteStoredImage(c.img);
+  await loadAll();
+};
+
+/* ---------- الباكدجات ---------- */
+$("addBundleBtn").onclick = () => {
+  $("bdName").value = ""; $("bdDesc").value = ""; $("bdErr").textContent = "";
+  $("bdItems").innerHTML = PRODS.map(p => `<label class="chk"><input type="checkbox" value="${p.id}"> ${esc(p.name)}</label>`).join("");
+  $("bundleDlg").showModal();
+};
+$("bdCancel").onclick = () => $("bundleDlg").close();
+$("bdSave").onclick = async () => {
+  const err = $("bdErr"); err.textContent = "";
+  const name = $("bdName").value.trim();
+  const items = [...$("bdItems").querySelectorAll("input:checked")].map(i => i.value);
+  if (!name) { err.textContent = "اكتب اسم الباكدج."; return; }
+  if (items.length < 2) { err.textContent = "اختار منتجين على الأقل."; return; }
+  try {
+    await api("dash_bundles", { method: "POST", body: JSON.stringify({ id: "b" + Date.now().toString(36), name, descr: $("bdDesc").value.trim(), items: items.join(",") }) });
+    $("bundleDlg").close(); await loadAll();
+  } catch (e) { err.textContent = "حصلت مشكلة — حاول تاني."; }
+};
+window.delBundle = async id => {
+  if (!confirm("حذف الباكدج نهائيًا؟")) return;
+  await api("dash_bundles?id=eq." + encodeURIComponent(id), { method: "DELETE" });
   await loadAll();
 };
 
@@ -439,23 +542,37 @@ function switchTab(t) {
   ["stats", "products", "cats"].forEach(x => $("tab-" + x).classList.toggle("hidden", x !== t));
 }
 document.querySelectorAll(".tab").forEach(b => b.onclick = () => switchTab(b.dataset.tab));
+
+$("xlsBtn").onclick = () => {
+  if (typeof XLSX === "undefined") { alert("مكتبة Excel لسه محمّلتش — حدّث الصفحة وحاول تاني."); return; }
+  const rows = PRODS.map(p => ({
+    "المنتج": p.name, "القسم": catName(p.cat), "الوصف": p.descr || "",
+    "المخزون": p.stock === null ? "" : p.stock, "وصل جديد": p.is_new ? "نعم" : "",
+    "الأكثر طلبًا": p.pop || 0, "الصورة": p.img || "", "الصورة التانية": p.img2 || "", "فيديو": p.video || ""
+  }));
+  const ws = XLSX.utils.json_to_sheet(rows);
+  ws["!cols"] = [{ wch: 38 }, { wch: 16 }, { wch: 60 }, { wch: 9 }, { wch: 10 }, { wch: 12 }, { wch: 34 }, { wch: 34 }, { wch: 30 }];
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, "المنتجات");
+  const catRows = CATS.map(c => ({ "القسم": c.name, "عدد المنتجات": PRODS.filter(p => p.cat === c.id).length }));
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(catRows), "الأقسام");
+  XLSX.writeFile(wb, "منتجات-فورمولا-وان-أسوان.xlsx");
+};
 $("exportBtn").onclick = () => {
   const cats = {}; CATS.forEach(c => cats[c.id] = c.name);
   const prods = PRODS.map(p => ({
-    id: p.id, cat: p.cat, title: p.name, img: p.img || "", img2: "",
-    short: (p.descr || "").slice(0, 120), desc: p.descr || "", video: null,
+    id: p.id, cat: p.cat, title: p.name, img: p.img || "", img2: p.img2 || "",
+    short: (p.descr || "").slice(0, 120), desc: p.descr || "", video: p.video || null,
     isNew: !!p.is_new, stock: p.stock, pop: p.pop || 0
   }));
-  const txt = "window.CATS = " + JSON.stringify(cats, null, 2) + ";\n\nwindow.PRODUCTS = " + JSON.stringify(prods, null, 2) + ";\n";
+  const bundles = BUNDLES.map(b => ({ id: b.id, title: b.name, items: (b.items || "").split(",").map(s => s.trim()).filter(Boolean), note: b.descr || "" }));
+  const txt = "window.CATS = " + JSON.stringify(cats, null, 2) + ";\n\nwindow.PRODUCTS = " + JSON.stringify(prods, null, 2) + ";\n\nwindow.BUNDLES = " + JSON.stringify(bundles, null, 2) + ";\n";
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([txt], { type: "text/javascript" }));
   a.download = "data.js"; a.click(); URL.revokeObjectURL(a.href);
 };
 
-boot().catch(() => {
-  document.querySelector(".sub").textContent = "⚠️ مشكلة اتصال بقاعدة البيانات — حدّث الصفحة أو حاول تاني بعد دقيقة";
-  $("loginView").classList.remove("hidden");
-});
+boot();
 </script>
 </body>
 </html>
