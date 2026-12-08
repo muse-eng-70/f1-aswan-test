@@ -82,6 +82,16 @@
       <input type="password" id="liPass" autocomplete="current-password">
       <button class="btn cyan" id="liBtn" style="width:100%">دخول</button>
       <div class="err" id="liErr"></div>
+      <button class="btn ghost small" id="fgBtn" style="width:100%;margin-top:10px">نسيت كلمة المرور؟</button>
+      <div id="fgBox" class="hidden" style="margin-top:10px;border-top:1px solid #22354f;padding-top:10px">
+        <label>ابعت لينك التغيير ليوزر</label>
+        <select id="fgUser">
+          <option value="admin">الأدمن</option>
+          <option value="products">المنتجات</option>
+        </select>
+        <button class="btn cyan small" id="fgSend" style="width:100%">ابعت لينك تغيير كلمة المرور</button>
+        <p id="fgMsg" style="font-size:13px;color:#9fd8e8;line-height:1.9;margin-top:8px"></p>
+      </div>
     </div>
   </div>
 
@@ -218,7 +228,7 @@
 <script>
 const SB = "https://gdbrbvflmidncrvdqvxm.supabase.co";
 const KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdkYnJidmZsbWlkbmNydmRxdnhtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY3MjQ0NzUsImV4cCI6MjExMjMwMDQ3NX0.MyJVk5BJEeGNpNOYeLVnZ8ROAaYO3WBtBx8VPL9_8gQ";
-const EMAILS = { admin: "admin@f1aswan.store", products: "products@f1aswan.store" };
+const EMAILS = { admin: ["uhiaasw2", "+f1admin", "@gmail.com"].join(""), products: ["uhiaasw2", "+f1prod", "@gmail.com"].join("") };
 let TOKEN = null, me = null, CATS = [], PRODS = [], BUNDLES = [];
 
 const $ = id => document.getElementById(id);
@@ -291,7 +301,24 @@ async function seedIfEmpty() {
 }
 
 /* ---------- الدخول ---------- */
+async function handleRecovery() {
+  const p = new URLSearchParams(location.hash.slice(1));
+  const t = p.get("access_token");
+  history.replaceState(null, "", location.pathname);
+  if (!t) { $("loginView").classList.remove("hidden"); return; }
+  TOKEN = t;
+  try {
+    const ur = await fetch(SB + "/auth/v1/user", { headers: { "apikey": KEY, "Authorization": "Bearer " + TOKEN } });
+    const user = await ur.json();
+    const prof = await api("profiles?select=role,must_change&id=eq." + user.id);
+    if (!prof || !prof.length) { $("loginView").classList.remove("hidden"); return; }
+    me = { uid: user.id, role: prof[0].role };
+    sessionStorage.setItem("f1dash", JSON.stringify({ token: TOKEN, uid: me.uid, role: me.role }));
+    showPw(true);
+  } catch (e) { $("loginView").classList.remove("hidden"); }
+}
 function boot() {
+  if (location.hash.includes("type=recovery")) { handleRecovery(); return; }
   const saved = sessionStorage.getItem("f1dash");
   if (saved) {
     const s = JSON.parse(saved);
@@ -319,6 +346,21 @@ $("liBtn").onclick = async () => {
   } catch (e) { err.textContent = "مشكلة اتصال — حاول تاني."; }
 };
 $("logoutBtn").onclick = () => { sessionStorage.removeItem("f1dash"); location.reload(); };
+
+/* ---------- نسيت كلمة المرور ---------- */
+$("fgBtn").onclick = () => { $("fgBox").classList.toggle("hidden"); $("fgMsg").textContent = ""; };
+$("fgSend").onclick = async () => {
+  $("fgSend").disabled = true;
+  try {
+    await fetch(SB + "/auth/v1/recover?redirect_to=" + encodeURIComponent(location.origin + location.pathname), {
+      method: "POST",
+      headers: { "apikey": KEY, "Content-Type": "application/json" },
+      body: JSON.stringify({ email: EMAILS[$("fgUser").value] })
+    });
+    $("fgMsg").textContent = "اتبعت لينك تغيير كلمة المرور على الإيميل المسجّل — افتح الإيميل ودوس اللينك، هترجع هنا تعيّن كلمة جديدة على طول.";
+  } catch (e) { $("fgMsg").textContent = "مشكلة اتصال — حاول تاني."; }
+  $("fgSend").disabled = false;
+};
 
 /* ---------- تغيير كلمة المرور ---------- */
 let pwForced = false;
